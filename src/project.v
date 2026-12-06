@@ -1,27 +1,65 @@
-/*
- * Copyright (c) 2024 Your Name
- * SPDX-License-Identifier: Apache-2.0
- */
-
 `default_nettype none
 
-module tt_um_example (
-    input  wire [7:0] ui_in,    // Dedicated inputs
-    output wire [7:0] uo_out,   // Dedicated outputs
-    input  wire [7:0] uio_in,   // IOs: Input path
-    output wire [7:0] uio_out,  // IOs: Output path
-    output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
-    input  wire       ena,      // always 1 when the design is powered, so you can ignore it
-    input  wire       clk,      // clock
-    input  wire       rst_n     // reset_n - low to reset
+module tt_um_jananim2007_alu (
+    input  wire [7:0] ui_in,    // 8-bit data input
+    output wire [7:0] uo_out,   // 8-bit registered ALU result
+    input  wire [7:0] uio_in,   // [1:0] mode, [4:2] opcode
+    output wire [7:0] uio_out,  // [5] Zero, [6] Carry, [7] Negative
+    output wire [7:0] uio_oe,   // Upper 3 bits output, lower 5 bits input
+    input  wire       ena,      // Always 1 when design is powered
+    input  wire       clk,      // Clock
+    input  wire       rst_n     // Synchronous active-low reset
 );
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+    reg [7:0] reg_a, reg_b, result;
+    reg       flag_z, flag_c, flag_n;
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+    wire [1:0] mode   = uio_in[1:0];
+    wire [2:0] opcode = uio_in[4:2];
+
+    reg [8:0] alu_wide;
+
+    always @(*) begin
+        alu_wide = 9'd0;
+        case (opcode)
+            3'b000: alu_wide = {1'b0, reg_a} + {1'b0, reg_b}; // ADD
+            3'b001: alu_wide = {1'b0, reg_a} - {1'b0, reg_b}; // SUB
+            3'b010: alu_wide = {1'b0, reg_a & reg_b};         // AND
+            3'b011: alu_wide = {1'b0, reg_a | reg_b};         // OR
+            3'b100: alu_wide = {1'b0, reg_a ^ reg_b};         // XOR
+            3'b101: alu_wide = {1'b0, ~reg_a};                // NOT
+            3'b110: alu_wide = {reg_a[7], reg_a[6:0], 1'b0};  // SHL
+            3'b111: alu_wide = {reg_a[0], 1'b0, reg_a[7:1]};  // SHR
+        endcase
+    end
+
+    always @(posedge clk) begin
+        if (!rst_n) begin
+            reg_a  <= 8'd0;
+            reg_b  <= 8'd0;
+            result <= 8'd0;
+            flag_z <= 1'b0;
+            flag_c <= 1'b0;
+            flag_n <= 1'b0;
+        end else begin
+            case (mode)
+                2'b01: reg_a <= ui_in;
+                2'b10: reg_b <= ui_in;
+                2'b11: begin
+                    result <= alu_wide[7:0];
+                    flag_c <= alu_wide[8];
+                    flag_z <= (alu_wide[7:0] == 8'd0);
+                    flag_n <= alu_wide[7];
+                end
+                default: ; // 2'b00: Hold
+            endcase
+        end
+    end
+
+    assign uo_out  = result;
+    assign uio_out = {flag_n, flag_c, flag_z, 5'b00000};
+    assign uio_oe  = 8'b1110_0000;
+
+    wire _unused = &{ena, uio_in[7:5], 1'b0};
 
 endmodule
