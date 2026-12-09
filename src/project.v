@@ -11,17 +11,20 @@ module tt_um_jananim2007_alu (
     input  wire       rst_n     // Synchronous active-low reset
 );
 
+    // Stage 1: Input pipeline registers (breaks external input delay from ALU cone)
+    reg [7:0] ui_in_q;
+    reg [1:0] mode_q;
+    reg [2:0] opcode_q;
+
+    // Stage 2: Operand & output registers
     reg [7:0] reg_a, reg_b, result;
     reg       flag_z, flag_c, flag_n;
-
-    wire [1:0] mode   = uio_in[1:0];
-    wire [2:0] opcode = uio_in[4:2];
 
     reg [8:0] alu_wide;
 
     always @(*) begin
         alu_wide = 9'd0;
-        case (opcode)
+        case (opcode_q)
             3'b000: alu_wide = {1'b0, reg_a} + {1'b0, reg_b}; // ADD
             3'b001: alu_wide = {1'b0, reg_a} - {1'b0, reg_b}; // SUB
             3'b010: alu_wide = {1'b0, reg_a & reg_b};         // AND
@@ -35,16 +38,25 @@ module tt_um_jananim2007_alu (
 
     always @(posedge clk) begin
         if (!rst_n) begin
-            reg_a  <= 8'd0;
-            reg_b  <= 8'd0;
-            result <= 8'd0;
-            flag_z <= 1'b0;
-            flag_c <= 1'b0;
-            flag_n <= 1'b0;
+            ui_in_q  <= 8'd0;
+            mode_q   <= 2'b00;
+            opcode_q <= 3'b000;
+            reg_a    <= 8'd0;
+            reg_b    <= 8'd0;
+            result   <= 8'd0;
+            flag_z   <= 1'b0;
+            flag_c   <= 1'b0;
+            flag_n   <= 1'b0;
         end else begin
-            case (mode)
-                2'b01: reg_a <= ui_in;
-                2'b10: reg_b <= ui_in;
+            // Stage 1: Latch external inputs
+            ui_in_q  <= ui_in;
+            mode_q   <= uio_in[1:0];
+            opcode_q <= uio_in[4:2];
+
+            // Stage 2: Execute on registered control & data
+            case (mode_q)
+                2'b01: reg_a <= ui_in_q;
+                2'b10: reg_b <= ui_in_q;
                 2'b11: begin
                     result <= alu_wide[7:0];
                     flag_c <= alu_wide[8];
