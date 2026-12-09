@@ -44,7 +44,6 @@ module tt_um_jananim2007_alu (
             reg_a    <= 8'd0;
             reg_b    <= 8'd0;
             result   <= 8'd0;
-            flag_z   <= 1'b0;
             flag_c   <= 1'b0;
             flag_n   <= 1'b0;
         end else begin
@@ -60,14 +59,16 @@ module tt_um_jananim2007_alu (
                 2'b11: begin
                     result <= alu_wide[7:0];
                     flag_c <= alu_wide[8];
-                    flag_z <= (alu_wide[7:0] == 8'd0);
                     flag_n <= alu_wide[7];
                 end
                 default: ; // 2'b00: Hold
             endcase
         end
     end
+
+    // Compute Zero flag from registered result to remove 3-level OR tree from ALU critical path
     wire flag_z = (result == 8'd0);
+
     assign uo_out  = result;
     assign uio_out = {flag_n, flag_c, flag_z, 5'b00000};
     assign uio_oe  = 8'b1110_0000;
