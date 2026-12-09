@@ -18,7 +18,7 @@ module tt_um_jananim2007_alu (
 
     // Stage 2: Operand & output registers
     reg [7:0] reg_a, reg_b, result;
-    reg       flag_z, flag_c, flag_n;
+    reg       flag_c, flag_n;
 
     reg [8:0] alu_wide;
 
@@ -67,7 +67,7 @@ module tt_um_jananim2007_alu (
             endcase
         end
     end
-
+    wire flag_z = (result == 8'd0);
     assign uo_out  = result;
     assign uio_out = {flag_n, flag_c, flag_z, 5'b00000};
     assign uio_oe  = 8'b1110_0000;
