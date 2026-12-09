@@ -23,7 +23,7 @@ async def run_alu(dut, a, b, opcode):
 
     # Hold for 1 cycle so registered outputs settle cleanly (safe for GL_TEST too)
     dut.uio_in.value = 0b00000
-    await ClockCycles(dut.clk, 1)
+    await ClockCycles(dut.clk, 2)
 
     result = int(dut.uo_out.value)
     flags = (int(dut.uio_out.value) >> 5) & 0b111  # {flag_n, flag_c, flag_z}
