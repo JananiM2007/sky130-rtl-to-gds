@@ -58,6 +58,6 @@ LVS extracts a transistor-level netlist back out of the final routed GDSII layou
 
 ## 3D GDS Layout (SKY130)
 
-![Registered 8-bit ALU 3D GDS Layout](./layout_3d.jpg)
+![Registered 8-bit ALU 3D GDS Layout](./layout_3d.png)
 
 *Full 1×1 SKY130 tile view from the Tiny Tapeout 3D GDS viewer: the 254 active ALU cells and signal routing (`met1`–`met3`) cluster near the top I/O pins, crossed by vertical `met4` power straps, with `decap`/`fill` cells occupying the remaining rows.*
